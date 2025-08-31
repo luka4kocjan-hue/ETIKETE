@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8">
+  <title>Generator etiket</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { border-collapse: collapse; margin-top: 10px; }
+    td { border: 1px solid #aaa; padding: 5px; cursor: pointer; }
+    td.izbrano { background-color: #ffec99; } /* označena celica */
+    .etiketa { 
+      border: 1px solid #000; 
+      padding: 10px; 
+      margin: 5px; 
+      display: inline-block; 
+      width: 200px; 
+      height: 100px; 
+      vertical-align: top;
+      text-align: center;
+      font-size: 14px;
+    }
+    #etikete { margin-top: 20px; page-break-inside: avoid; }
+    @media print {
+      body * { visibility: hidden; }
+      #etikete, #etikete * { visibility: visible; }
+      #etikete { position: absolute; top: 0; left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Generator etiket iz Excel tabele</h2>
+  <p>Naloži Excel datoteko, klikni na celice, ki jih želiš na etiketah, nato pritisni "Ustvari etikete".</p>
+  <input type="file" id="fileInput" />
+  <div id="tabela"></div>
+  <button onclick="ustvariEtikete()">Ustvari etikete</button>
+  <button onclick="window.print()">Natisni</button>
+  <div id="etikete"></div>
+
+<script>
+let podatki = [];
+let izbraneCelice = [];
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    let file = e.target.files[0];
+    let reader = new FileReader();
+    reader.onload = function(e) {
+        let data = new Uint8Array(e.target.result);
+        let workbook = XLSX.read(data, {type: 'array'});
+        let sheet = workbook.Sheets[workbook.SheetNames[0]];
+        podatki = XLSX.utils.sheet_to_json(sheet, {header:1});
+        prikaziTabelo(podatki);
+    };
+    reader.readAsArrayBuffer(file);
+});
+
+function prikaziTabelo(podatki) {
+    let html = "<table>";
+    podatki.forEach((vrstica, i) => {
+        html += "<tr>";
+        vrstica.forEach((celica, j) => {
+            let vsebina = celica !== undefined ? celica : "";
+            html += `<td onclick="oznajCelico(${i},${j}, this)">${vsebina}</td>`;
+        });
+        html += "</tr>";
+    });
+    html += "</table>";
+    document.getElementById("tabela").innerHTML = html;
+}
+
+function oznajCelico(vrstica, stolpec, td) {
+    let id = vrstica + "-" + stolpec;
+    if (izbraneCelice.includes(id)) {
+        izbraneCelice = izbraneCelice.filter(x => x !== id);
+        td.classList.remove("izbrano");
+    } else {
+        izbraneCelice.push(id);
+        td.classList.add("izbrano");
+    }
+}
+
+function ustvariEtikete() {
+    let etiketeDiv = document.getElementById("etikete");
+    etiketeDiv.innerHTML = "";
+    izbraneCelice.forEach(id => {
+        let [vrstica, stolpec] = id.split("-").map(Number);
+        let vsebina = podatki[vrstica][stolpec];
+        let div = document.createElement("div");
+        div.className = "etiketa";
+        div.innerText = vsebina;
+        etiketeDiv.appendChild(div);
+    });
+}
+</script>
+</body>
+</html>
