@@ -6,9 +6,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; }
-    table { border-collapse: collapse; margin-top: 10px; table-layout: fixed; width: 100%; }
-    td { border: 1px solid #aaa; padding: 5px; cursor: pointer; word-wrap: break-word; vertical-align: top; }
-    td.izbrano { background-color: #ffec99; }
+    table { border-collapse: collapse; margin-top: 10px; }
+    td { border: 1px solid #aaa; padding: 5px; cursor: pointer; }
+    td.izbrano { background-color: #ffec99; } /* označena celica */
     .etiketa { 
       border: 1px solid #000; 
       padding: 10px; 
@@ -26,15 +26,12 @@
       #etikete, #etikete * { visibility: visible; }
       #etikete { position: absolute; top: 0; left: 0; }
     }
-    .checkbox-list { display: flex; flex-direction: column; max-height: 80px; overflow-y: auto; }
-    select { width: 100%; }
   </style>
 </head>
 <body>
   <h2>Generator etiket iz Excel tabele</h2>
-  <p>Naloži Excel datoteko, izberi celice ali posamezne vrednosti, nato pritisni "Ustvari etikete".</p>
+  <p>Naloži Excel datoteko, klikni na celice, ki jih želiš na etiketah, nato pritisni "Ustvari etikete".</p>
   <input type="file" id="fileInput" />
-  <button onclick="resetIzbire()">Počisti izbiro</button>
   <div id="tabela"></div>
   <button onclick="ustvariEtikete()">Ustvari etikete</button>
   <button onclick="window.print()">Natisni</button>
@@ -42,7 +39,7 @@
 
 <script>
 let podatki = [];
-let izbraneCelice = {}; // { "vrstica-stolpec": [izbrane vrednosti] }
+let izbraneCelice = [];
 
 document.getElementById('fileInput').addEventListener('change', function(e) {
     let file = e.target.files[0];
@@ -63,17 +60,7 @@ function prikaziTabelo(podatki) {
         html += "<tr>";
         vrstica.forEach((celica, j) => {
             let vsebina = celica !== undefined ? celica : "";
-            let deli = vsebina.split(/[\s,+-]+/).filter(Boolean);
-            let id = i + "-" + j;
-            if(deli.length > 1) {
-                html += `<td><div class="checkbox-list" id="cell-${id}">`;
-                deli.forEach(d => {
-                    html += `<label><input type="checkbox" onchange="izberiDeli(${i},${j}, this)" value="${d}"> ${d}</label>`;
-                });
-                html += `</div></td>`;
-            } else {
-                html += `<td onclick="oznajCelico(${i},${j}, this)">${vsebina}</td>`;
-            }
+            html += `<td onclick="oznajCelico(${i},${j}, this)">${vsebina}</td>`;
         });
         html += "</tr>";
     });
@@ -83,47 +70,26 @@ function prikaziTabelo(podatki) {
 
 function oznajCelico(vrstica, stolpec, td) {
     let id = vrstica + "-" + stolpec;
-    if(td.querySelector("input")) return; // Če so checkboxi, ne označuj celice
-    if (izbraneCelice[id]) {
-        delete izbraneCelice[id];
+    if (izbraneCelice.includes(id)) {
+        izbraneCelice = izbraneCelice.filter(x => x !== id);
         td.classList.remove("izbrano");
     } else {
-        izbraneCelice[id] = [podatki[vrstica][stolpec]];
+        izbraneCelice.push(id);
         td.classList.add("izbrano");
-    }
-}
-
-function izberiDeli(vrstica, stolpec, checkbox) {
-    let id = vrstica + "-" + stolpec;
-    if(!izbraneCelice[id]) izbraneCelice[id] = [];
-    if(checkbox.checked) {
-        if(!izbraneCelice[id].includes(checkbox.value)) {
-            izbraneCelice[id].push(checkbox.value);
-        }
-    } else {
-        izbraneCelice[id] = izbraneCelice[id].filter(v => v !== checkbox.value);
-        if(izbraneCelice[id].length === 0) delete izbraneCelice[id];
     }
 }
 
 function ustvariEtikete() {
     let etiketeDiv = document.getElementById("etikete");
     etiketeDiv.innerHTML = "";
-    for(let id in izbraneCelice) {
-        let vsebina = izbraneCelice[id].join(" "); // združi več izbranih vrednosti
+    izbraneCelice.forEach(id => {
+        let [vrstica, stolpec] = id.split("-").map(Number);
+        let vsebina = podatki[vrstica][stolpec];
         let div = document.createElement("div");
         div.className = "etiketa";
         div.innerText = vsebina;
         etiketeDiv.appendChild(div);
-    }
-}
-
-function resetIzbire() {
-    izbraneCelice = {};
-    let tds = document.querySelectorAll("td");
-    tds.forEach(td => td.classList.remove("izbrano"));
-    let checkboxes = document.querySelectorAll("input[type=checkbox]");
-    checkboxes.forEach(c => c.checked = false);
+    });
 }
 </script>
 </body>
