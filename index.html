@@ -27,11 +27,12 @@
       #etikete { position: absolute; top: 0; left: 0; }
     }
     .checkbox-list { display: flex; flex-direction: column; max-height: 80px; overflow-y: auto; }
+    select { width: 100%; }
   </style>
 </head>
 <body>
   <h2>Generator etiket iz Excel tabele</h2>
-  <p>Naloži Excel datoteko, izberi besede ali številke, ki jih želiš na etiketah, nato pritisni "Ustvari etikete".</p>
+  <p>Naloži Excel datoteko, izberi celice ali posamezne vrednosti, nato pritisni "Ustvari etikete".</p>
   <input type="file" id="fileInput" />
   <button onclick="resetIzbire()">Počisti izbiro</button>
   <div id="tabela"></div>
